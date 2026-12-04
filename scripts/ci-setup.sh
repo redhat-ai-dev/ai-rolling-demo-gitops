@@ -94,9 +94,9 @@ kubectl cluster-info --context kind-rhdh-ci
 log "Installing nginx ingress controller..."
 kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.12.8/deploy/static/provider/kind/deploy.yaml
 log "Waiting for ingress-nginx controller pod to be created..."
-until kubectl get pods --namespace ingress-nginx \
+until grep -q . < <(kubectl get pods --namespace ingress-nginx \
   --selector=app.kubernetes.io/component=controller \
-  --no-headers 2>/dev/null | grep -q .; do
+  --no-headers 2>/dev/null); do
   sleep 2
 done
 kubectl wait --namespace ingress-nginx \

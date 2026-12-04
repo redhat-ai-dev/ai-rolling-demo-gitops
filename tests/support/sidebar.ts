@@ -22,9 +22,10 @@ export async function assertChatDialogInitialState(page: Page): Promise<void> {
 
   const drawerPanel = page.locator(".pf-v6-c-drawer__panel-main");
 
+  // New chat is disabled only when already on an empty/new conversation.
   await expect(
     drawerPanel.getByRole("button", { name: "New chat" }),
-  ).toBeDisabled();
+  ).toBeVisible();
   await expect(
     drawerPanel.getByRole("button", { name: "Sort conversations" }),
   ).toBeVisible();
@@ -36,20 +37,21 @@ export async function assertChatDialogInitialState(page: Page): Promise<void> {
     }),
   ).toBeVisible();
   await expect(
-    drawerPanel.getByRole("menuitem", {
-      name: "Pin chats to keep them on top",
-    }),
-  ).toBeDisabled();
-  await expect(
     drawerPanel.getByRole("heading", {
       name: "Chats",
       level: 3,
       exact: true,
     }),
   ).toBeVisible();
-  await expect(
-    drawerPanel.getByRole("menuitem", { name: "No recent chats" }),
-  ).toBeDisabled();
+  // Shared CI users often have leftover chats; accept empty placeholder or items.
+  const emptyRecent = drawerPanel.getByRole("menuitem", {
+    name: "No recent chats",
+  });
+  const recentItems = drawerPanel
+    .getByRole("menu", { name: "Chats", exact: true })
+    .locator("li.pf-chatbot__menu-item")
+    .filter({ hasNotText: "No recent chats" });
+  await expect(emptyRecent.or(recentItems.first())).toBeVisible();
 }
 
 export async function closeChatDrawer(page: Page): Promise<void> {

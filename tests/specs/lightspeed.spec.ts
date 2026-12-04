@@ -61,7 +61,7 @@ import {
   expectChatbotControlsVisible,
   expectChatInputAreaVisible,
   expectConversationArea,
-  expectEmptyChatHistory,
+  expectChatHistoryDrawer,
   expectRhdhContentVisible,
   openChatbot,
   openChatbotFullscreenWithModel,
@@ -122,7 +122,7 @@ test.describe("Lightspeed UI", () => {
       await expectChatbotControlsVisible(page);
 
       await openChatHistoryDrawer(page);
-      await expectEmptyChatHistory(page);
+      await expectChatHistoryDrawer(page);
       await closeChatHistoryDrawer(page);
       await verifyDisplayModeMenuOptions(page);
     });
@@ -138,7 +138,7 @@ test.describe("Lightspeed UI", () => {
       await expectChatbotControlsVisible(page);
 
       await openChatHistoryDrawer(page);
-      await expectEmptyChatHistory(page);
+      await expectChatHistoryDrawer(page);
       await closeChatHistoryDrawer(page);
     });
 
@@ -147,7 +147,8 @@ test.describe("Lightspeed UI", () => {
       await selectDisplayMode(page, "Fullscreen");
 
       await expectConversationArea(page, "Fullscreen");
-      await expectEmptyChatHistory(page);
+      await openChatHistoryDrawer(page);
+      await expectChatHistoryDrawer(page);
       await expectRhdhContentVisible(page, false);
     });
   });

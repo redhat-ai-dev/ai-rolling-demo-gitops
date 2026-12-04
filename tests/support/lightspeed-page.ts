@@ -150,7 +150,12 @@ export async function expectChatInputAreaVisible(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
-export async function expectEmptyChatHistory(page: Page): Promise<void> {
+/**
+ * Asserts chat-history drawer chrome is present.
+ * Does not require empty history — the shared nightly Keycloak user often has
+ * leftover conversations from prior runs.
+ */
+export async function expectChatHistoryDrawer(page: Page): Promise<void> {
   const savedPromptsHeading = page.getByRole("heading", {
     name: /Saved prompts/,
   });
@@ -160,11 +165,6 @@ export async function expectEmptyChatHistory(page: Page): Promise<void> {
   }
 
   await expect(savedPromptsHeading).toBeVisible();
-  await expect(
-    page
-      .locator(".lightspeed-saved-prompts-group")
-      .getByRole("menuitem", { name: "No saved prompts yet" }),
-  ).toBeVisible();
 
   for (const { name, exact } of [
     { name: "Pinned chats" },
@@ -175,9 +175,10 @@ export async function expectEmptyChatHistory(page: Page): Promise<void> {
     ).toBeVisible();
   }
 
-  for (const name of ["Pin chats to keep them on top", "No recent chats"]) {
-    await expect(page.getByRole("menuitem", { name })).toBeVisible();
-  }
+  await expect(page.getByRole("button", { name: "New chat" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Close drawer panel" }),
+  ).toBeVisible();
 }
 
 export async function expectConversationArea(

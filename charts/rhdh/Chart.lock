@@ -1,6 +1,6 @@
 dependencies:
 - name: redhat-developer-hub
   repository: https://redhat-developer.github.io/rhdh-chart/
-  version: 3.4.20
-digest: sha256:445de847b5b9c9fde34ae2873339754c4ad2ff1773490b6444903cd0b71839fc
-generated: "2026-11-30T02:52:03.292714965Z"
+  version: 3.4.22
+digest: sha256:65fbc901bf2941866f7c86aee53adc9633534884b74cf7bef45d9b6d4ac9da9f
+generated: "2026-12-07T00:48:45.405534106Z"

@@ -246,6 +246,25 @@ export BOOST_OGX_URL="<ogx-url>"
 OGX_E2E=true npx playwright test specs/ogx-entity-provider.spec.ts
 ```
 
+## AI Catalog QE
+
+Playwright coverage for the AI Catalog page lives in `tests/specs/ai-catalog.spec.ts` ([RHIDP-19700](https://redhat.atlassian.net/browse/RHIDP-19700)). The plugin and sidebar item are already installed by `charts/rhdh/values.yaml`. This suite only checks that the live page lists catalog assets and can open one.
+
+The configured OGX agents (for example **FantaCo Router**) are ingested from `ai-catalog.entityProviders.ogx`, so the happy path runs on Kind CI and on the rolling demo without a live OGX. Deny versus allow visibility is not asserted here: the chart ships with `permission.enabled: false`, and those decisions are covered by plugin-source tests.
+
+Nightly (`.github/workflows/nightly.yml`) and the PR check (`.github/workflows/ci-pr-check.yaml`) both run `npx playwright test`, which includes this spec. No extra workflow is required. Nightly `development` uses the development instance; nightly `main` uses the `RHDH_BASE_URL` secret (the rolling demo).
+
+```bash
+# Against an existing instance. Copy tests/.env.example to tests/.env first.
+cd tests
+npx playwright test specs/ai-catalog.spec.ts
+
+# Same spec, as part of the full Kind suite
+make ci-tests
+```
+
+Set `RHDH_BASE_URL` to the instance under test. For the development instance that is `https://rhdhai-rhdh-dev-backstage-rhdhai-development.apps.rosa.redhat-ai-dev.m6no.p3.openshiftapps.com`. Auth uses the same variables as the other UI specs: `RHDH_ENVIRONMENT`, `ROLLING_DEMO_TEST_USERNAME`, `KEYCLOAK_CLIENT_ID`, and `KEYCLOAK_CLIENT_SECRET`.
+
 ## Troubleshooting
 
 - **Test suite fails on first authenticated Lightspeed spec**: If Kind cluster is created successfully but tests fail before the first `/lightspeed` assertions, the likely issue is missing or wrong auth variables used by the Keycloak impersonation flow (`RHDH_ENVIRONMENT`, `ROLLING_DEMO_TEST_USERNAME`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET`).

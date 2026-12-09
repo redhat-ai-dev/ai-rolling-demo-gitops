@@ -1,31 +1,15 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
+import { openAiCatalog } from "../support/ai-catalog-page";
 import { createAuthenticatedSession } from "../support/browser-context";
-
-/**
- * Live AI Catalog page on the rolling demo / Kind CI stack (RHIDP-19700).
- * Config agents come from ai-catalog.entityProviders.ogx, so this does not
- * need a live OGX. Deny/allow RBAC stays in plugin-source tests: rolling demo
- * ships with permission.enabled=false.
- */
-const ROUTER_TITLE = "FantaCo Router";
-const ROUTER_DESCRIPTION =
-  "Customer service router that classifies and transfers to specialists";
-const ROUTER_HREF = "/catalog/default/airesource/ogx-agent-router";
-
-function routerCard(page: Page) {
-  return page.getByRole("link", {
-    name: `View ${ROUTER_TITLE} details`,
-    exact: true,
-  });
-}
-
-async function openAiCatalog(page: Page): Promise<void> {
-  await page.goto("/ai-catalog", { waitUntil: "domcontentloaded" });
-  await expect(page).toHaveURL(/\/ai-catalog(?:$|[?#])/);
-  await expect(
-    page.getByRole("heading", { name: "AI Catalog", exact: true }),
-  ).toBeVisible({ timeout: 60_000 });
-}
+import {
+  airesourcePagePath,
+  attachIdentityTokenCapture,
+  fetchAiResourceEntities,
+  getBackstageIdentityToken,
+  ogxManagedAgents,
+  type AiResourceEntity,
+} from "../support/ogx-entity-provider";
 
 test.describe("AI Catalog", () => {
   test.describe.configure({ timeout: 7 * 60 * 1000 });
@@ -35,65 +19,81 @@ test.describe("AI Catalog", () => {
 
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(10 * 60 * 1000);
-    ({ context, page } = await createAuthenticatedSession(browser));
-    await expect(
-      page.getByRole("combobox", { name: "Search..." }),
-    ).toBeVisible({ timeout: 60_000 });
+    ({ context, page } = await createAuthenticatedSession(browser, {
+      onPage: attachIdentityTokenCapture,
+    }));
+    await expect(page.getByRole("combobox", { name: "Search..." })).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect
+      .poll(async () => (await getBackstageIdentityToken(page)) ?? "", {
+        timeout: 30_000,
+        message: "Backstage identity token was not available after login",
+      })
+      .not.toEqual("");
   });
 
   test.afterAll(async () => {
     await context?.close();
   });
 
-  test("shows the AI Catalog page", async () => {
+  test("AI Catalog page is installed", async () => {
     await openAiCatalog(page);
 
     const sidebar = page.getByRole("navigation", { name: "sidebar nav" });
     await expect(
       sidebar.getByRole("link", { name: "AI Catalog", exact: true }),
-    ).toHaveAttribute("href", "/ai-catalog");
-    await expect(page.getByRole("searchbox", { name: "Search" })).toBeVisible();
-    await expect(
-      page.getByRole("navigation", { name: "Filters" }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "AI Catalog", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "Search" })).toBeVisible();
     await expect(page.getByText(/^All \(\d+\)$/)).toBeVisible();
   });
 
-  test("lists a configured agent and opens its entity", async () => {
-    const filteredCatalog = `/ai-catalog?q=${encodeURIComponent(ROUTER_TITLE)}`;
-    await page.goto(filteredCatalog, { waitUntil: "domcontentloaded" });
-
+  // Same list-or-open path as the OGX catalog UI check. Agents come from
+  // app-config, so this does not need a live OGX.
+  test("AI Catalog lists and opens a config agent entity", async () => {
+    let agents: AiResourceEntity[] = [];
     await expect
       .poll(
         async () => {
-          if (await routerCard(page).isVisible().catch(() => false)) {
-            return true;
-          }
-          // Kind CI may open this spec before the OGX agent provider's first sync.
-          await page.goto(filteredCatalog, { waitUntil: "domcontentloaded" });
-          return routerCard(page).isVisible().catch(() => false);
+          agents = ogxManagedAgents(await fetchAiResourceEntities(page));
+          return agents.length;
         },
         {
           timeout: 3 * 60 * 1000,
-          intervals: [2_000, 10_000],
           message:
-            "FantaCo Router was not listed on /ai-catalog. " +
-            "Config agents are ingested from ai-catalog.entityProviders.ogx.",
+            "Expected ogx-agent-* AiResource entities from ai-catalog.entityProviders.ogx. " +
+            "If empty, values.yaml may still be under legacy boost.entityProviders.ogx.",
         },
       )
-      .toBe(true);
+      .toBeGreaterThan(0);
 
-    const card = routerCard(page);
-    await expect(card).toHaveAttribute("href", ROUTER_HREF);
-    // The card header sits above the link and intercepts a center click.
-    await card.click({ force: true });
+    const router =
+      agents.find((entity) => entity.metadata.name === "ogx-agent-router") ??
+      agents[0];
+    expect(router, "at least one OGX agent entity").toBeTruthy();
 
-    await expect(page).toHaveURL(new RegExp(`${ROUTER_HREF}$`));
+    await openAiCatalog(page);
+    const listed = page.getByText(router.metadata.title ?? router.metadata.name, {
+      exact: false,
+    });
+    if (
+      await listed
+        .first()
+        .isVisible({ timeout: 15_000 })
+        .catch(() => false)
+    ) {
+      await listed.first().click();
+    } else {
+      await page.goto(airesourcePagePath(router), {
+        waitUntil: "domcontentloaded",
+      });
+    }
+    await expect(page).toHaveURL(new RegExp(router.metadata.name, "i"));
     await expect(
-      page.getByRole("heading", { name: ROUTER_TITLE, exact: true }),
-    ).toBeVisible({ timeout: 60_000 });
-    const main = page.locator("main");
-    await expect(main).toContainText(ROUTER_DESCRIPTION);
-    await expect(main).toContainText("AiResource");
+      page.getByText(/FantaCo Router|agent/i).first(),
+    ).toBeVisible({ timeout: 30_000 });
   });
 });

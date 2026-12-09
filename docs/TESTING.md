@@ -258,6 +258,8 @@ Nightly (`.github/workflows/nightly.yml`) and the PR check (`.github/workflows/c
 | --- | --- |
 | AI Catalog page installed | Playwright — sidebar link, heading, search, result count |
 | Config agent listed and opened | Playwright — same list-or-open path as the OGX catalog UI check |
+| Type filter | Playwright — Agents keeps FantaCo Router, sets `type=agent`, then All clears it |
+| Card and table view | Playwright — table shows the Name column; card view restores the asset cards |
 
 ```bash
 # Kind / rolling-demo (agents from app-config)

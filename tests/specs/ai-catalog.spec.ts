@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
-import { openAiCatalog } from "../support/ai-catalog-page";
+import {
+  catalogQueryParam,
+  openAiCatalog,
+} from "../support/ai-catalog-page";
 import { createAuthenticatedSession } from "../support/browser-context";
 import {
   airesourcePagePath,
@@ -95,5 +98,71 @@ test.describe("AI Catalog", () => {
     await expect(
       page.getByText(/FantaCo Router|agent/i).first(),
     ).toBeVisible({ timeout: 30_000 });
+  });
+
+  test("type filter keeps agents and updates the page", async () => {
+    await openAiCatalog(page);
+    const router = page.getByText("FantaCo Router", { exact: true });
+    await expect(router).toBeVisible({ timeout: 60_000 });
+
+    const otherType = page.getByRole("link", {
+      name: "View Hello World details",
+    });
+    const hadOtherTypes = (await otherType.count()) > 0;
+
+    const filters = page.getByRole("navigation", { name: "Filters" });
+    await filters.getByRole("button", { name: "All Type" }).click();
+    const typeListbox = page.getByRole("listbox", { name: "Type" });
+    await expect(typeListbox).toBeVisible();
+    await typeListbox
+      .getByRole("option", { name: "Agents", exact: true })
+      .click();
+
+    await expect.poll(() => catalogQueryParam(page, "type")).toBe("agent");
+    await expect(
+      filters.getByRole("button", { name: "Agents Type" }),
+    ).toBeVisible();
+    await expect(router).toBeVisible();
+    if (hadOtherTypes) {
+      await expect(otherType).toHaveCount(0);
+    }
+
+    await page.keyboard.press("Escape");
+    await filters.getByRole("button", { name: "Agents Type" }).click();
+    await page
+      .getByRole("listbox", { name: "Type" })
+      .getByRole("option", { name: "All", exact: true })
+      .click();
+    await expect.poll(() => catalogQueryParam(page, "type")).toBeNull();
+    if (hadOtherTypes) {
+      await expect(otherType.first()).toBeVisible();
+    }
+  });
+
+  test("switches between card view and table view", async () => {
+    await openAiCatalog(page);
+    const card = page.getByRole("link", {
+      name: "View FantaCo Router details",
+      exact: true,
+    });
+    await expect(card).toBeVisible({ timeout: 60_000 });
+
+    await page.getByRole("radio", { name: "Table view" }).click();
+    await expect.poll(() => catalogQueryParam(page, "view")).toBe("table");
+
+    const table = page.getByRole("grid", { name: "Data table" });
+    await expect(table).toBeVisible();
+    await expect(
+      table.getByRole("columnheader", { name: "Name" }),
+    ).toBeVisible();
+    await expect(
+      table.getByRole("link", { name: "FantaCo Router", exact: true }),
+    ).toBeVisible();
+    await expect(card).toHaveCount(0);
+
+    await page.getByRole("radio", { name: "Card view" }).click();
+    await expect.poll(() => catalogQueryParam(page, "view")).toBeNull();
+    await expect(table).toBeHidden();
+    await expect(card).toBeVisible();
   });
 });

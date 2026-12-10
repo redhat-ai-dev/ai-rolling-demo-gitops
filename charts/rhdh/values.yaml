@@ -228,6 +228,9 @@ redhat-developer-hub:
           - 'software-catalog-mcp-extras'
           - 'techdocs-mcp-extras'
           - 'scaffolder-mcp-extras'
+          - 'orchestrator'
+          - 'scorecard'
+          - 'kubernetes-mcp-extras'
       auth:
         externalAccess:
           - type: static
@@ -446,6 +449,9 @@ redhat-developer-hub:
       mcpServers:
         - name: mcp-integration-tools
           auth: dcr
+    orchestrator:
+      dataIndexService:
+        url: http://sonataflow-platform-data-index-service
     mcpActions:
       namespacedToolNames: false
     permission:
@@ -750,6 +756,11 @@ redhat-developer-hub:
         disabled: false
       - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/red-hat-developer-hub-backstage-plugin-scaffolder-mcp-extras:bs_1.54.9__0.4.4
         disabled: false
+      - package: ref://red-hat-developer-hub-backstage-plugin-scorecard-backend
+        disabled: false
+      # Kubernetes MCP Extras 0.2.0 is currently published as an overlay.
+      - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/red-hat-developer-hub-backstage-plugin-kubernetes-mcp-extras@sha256:c050774eac90f2ec9fc7480028dc80d1e8bf6a9ac0d217e5e107a356b2aa79ad
+        disabled: false
       # MCP Registry provider (uses the AI model module enabled below).
       - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/red-hat-developer-hub-backstage-plugin-catalog-backend-module-mcp-registry-provider:bs_1.54.9__0.3.0
         disabled: false
@@ -786,7 +797,7 @@ redhat-developer-hub:
         disabled: false
 
       # Kubernetes
-      - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/backstage-plugin-kubernetes-backend:bs_1.54.9__0.21.10
+      - package: ref://backstage-plugin-kubernetes-backend
         disabled: false
       - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/backstage-plugin-kubernetes:bs_1.54.9__0.12.22
         disabled: false
@@ -984,6 +995,16 @@ redhat-developer-hub:
         - name: lightspeed-data
           mountPath: /tmp/data/feedback
           subPath: data/feedback
+  deploymentAnnotations:
+    argocd.argoproj.io/sync-wave: "3"
+  orchestrator:
+    enabled: true
+    # The rolling-demo chart owns the platform and database bootstrap Job.
+    serverlessLogicOperator:
+      enabled: false
+    plugins:
+      - package: ref://red-hat-developer-hub-backstage-plugin-orchestrator-backend
+        disabled: false
   postgresql:
     enabled: true
     postgresqlDataDir: /var/lib/pgsql/data/userdata

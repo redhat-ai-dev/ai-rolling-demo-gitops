@@ -3,7 +3,7 @@ name: rolling-demo
 description: A Helm chart for deploying the RHDHPAI rolling demo to an OpenShift Cluster
 type: application
 version: 0.1.0
-appVersion: "2.1.0"
+appVersion: "2.2.0"
 dependencies:
   - name: redhat-developer-hub
     repository: https://redhat-developer.github.io/rhdh-chart/

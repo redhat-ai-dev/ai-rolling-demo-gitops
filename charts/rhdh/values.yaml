@@ -127,6 +127,9 @@ redhat-developer-hub:
           - 'software-catalog-mcp-extras'
           - 'techdocs-mcp-extras'
           - 'scaffolder-mcp-extras'
+          - 'orchestrator'
+          - 'scorecard'
+          - 'kubernetes-mcp-extras'
       auth:
         externalAccess:
           - type: static
@@ -255,6 +258,9 @@ redhat-developer-hub:
       mcpServers:
         - name: mcp-integration-tools
           auth: dcr
+    orchestrator:
+      dataIndexService:
+        url: http://sonataflow-platform-data-index-service
     mcpActions:
       namespacedToolNames: false
     permission:
@@ -555,6 +561,12 @@ redhat-developer-hub:
         disabled: false
       - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/red-hat-developer-hub-backstage-plugin-scaffolder-mcp-extras:bs_1.54.9__0.4.4
         disabled: false
+      # bs_1.54.9__4.5.2
+      - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/red-hat-developer-hub-backstage-plugin-scorecard-backend@sha256:c1b8c61d6f23b311a3f71ee89e494e3c341ec8090f51ebec91b42704c650588d
+        disabled: false
+      # bs_1.54.9__0.2.0
+      - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/red-hat-developer-hub-backstage-plugin-kubernetes-mcp-extras@sha256:c050774eac90f2ec9fc7480028dc80d1e8bf6a9ac0d217e5e107a356b2aa79ad
+        disabled: false
       # Model Catalog Plugins
       - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/red-hat-developer-hub-backstage-plugin-catalog-backend-module-model-catalog:bs_1.54.9__1.1.0
         disabled: false
@@ -779,6 +791,17 @@ redhat-developer-hub:
         - name: lightspeed-data
           mountPath: /tmp/data/feedback
           subPath: data/feedback
+  deploymentAnnotations:
+    argocd.argoproj.io/sync-wave: "3"
+  orchestrator:
+    enabled: true
+    # The rolling-demo chart owns the platform and database bootstrap Job.
+    serverlessLogicOperator:
+      enabled: false
+    plugins:
+      # bs_1.54.9__8.13.2
+      - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/red-hat-developer-hub-backstage-plugin-orchestrator-backend@sha256:5c327d9221ee673ca2d90b31345ca4cc0526fb2a92be2d0b2235bb1cd17cad7f
+        disabled: false
   postgresql:
     enabled: true
     postgresqlDataDir: /var/lib/pgsql/data/userdata

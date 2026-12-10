@@ -51,7 +51,7 @@ When reviewing PRs that touch Lightspeed or Llama Stack config files, check whet
 | Workflow                  | Branch        | What it does                                                                                                                                                  |
 | ------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `plugins-updater.yaml`    | `development` | Opens a single grouped PR when plugins have new OCI tags; uses the [rhdh-plugins-gitops-updater](https://github.com/redhat-ai-dev/rhdh-plugin-gitops-updater) GitHub Action |
-| `rhdh-image-updater.yaml` | `development` | Opens a PR when a newer `MAJOR.MINOR-<N>` tag (e.g. `2.1-123`) of `quay.io/rhdh/rhdh-hub-rhel10` appears on Quay.io                                                                           |
+| `rhdh-image-updater.yaml` | `main`, `development` | Opens a PR per branch when a newer build under that branch's `MAJOR.MINOR-<N>` tag (e.g. `2.1-123`) of `quay.io/rhdh/rhdh-hub-rhel10` appears on Quay.io                                      |
 | `nightly.yml`             | `main`        | Runs Playwright E2E tests; sends Slack alert on failure                                                                                                       |
 
 ## Key Constraints (Inherited from Org Decisions)

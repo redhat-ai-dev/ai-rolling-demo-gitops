@@ -11,7 +11,7 @@ helm template rolling-demo "$repo_root/charts/rhdh" \
   -f "$repo_root/ci/values-ci.yaml" > "$rendered"
 
 yq -o=json '.' "$rendered" | jq -s -e '
-  (all(.[]; .kind != "Route")) and
+  (all(.[]; .kind != "Route" and .kind != "SonataFlowPlatform")) and
   (all(.[]; .kind != "Deployment" or (.metadata.name | contains("okp") | not))) and
   ([.[] | select(.kind == "Deployment" and .metadata.name == "rolling-demo-backstage")]
    | length == 1 and

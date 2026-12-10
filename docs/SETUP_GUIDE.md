@@ -20,6 +20,36 @@ For `make install-no-rhoai` (lightweight), any OCP 4.19+ cluster works — no GP
 
 For `make install-kserve-catalog-bridge-rhoai-handled-separately`, RHOAI (including KServe and the Kubeflow Model Registry) must already be provisioned on the cluster before running the install. This target connects RHDH to the existing RHOAI instance using the `kserve-kubeflow-connector` plugin instead of the legacy sidecar bridge. See the dedicated section below for details.
 
+#### Orchestrator prerequisites for the 2.1 MCP tools
+
+The OpenShift deployment exposes the Catalog, TechDocs, Scaffolder,
+Orchestrator, Scorecard, and Kubernetes MCP tools. Before the first Argo CD
+sync, install the cluster-wide [Orchestrator infrastructure chart (2.1.0)](https://redhat-developer.github.io/red-hat-developers-documentation-rhdh/release-2.1/configure_helm-chart-config-reference/)
+and verify that OpenShift Serverless and OpenShift Serverless Logic are ready.
+The rolling-demo chart creates the SonataFlow platform in the RHDH namespace.
+Fresh installs populate its service binding from the rolling-demo PostgreSQL
+secret.
+
+For an existing Argo CD deployment, pause automatic sync while preparing the
+upgrade. Use the application's release name and namespace to refresh the binding
+from the existing database credential:
+
+```bash
+bash scripts/setup-sonataflow-db-binding.sh rolling-demo-ns rolling-demo
+```
+
+Pass the existing PostgreSQL secret name as the third argument if it differs
+from `<release>-postgresql`. If the old chart supplied
+`<release>-postgresql-svcbind-postgres`, remove the Argo CD tracking annotation and instance label from that Secret if present, while sync is paused. This hands ownership to
+the installer so Argo CD does not prune the binding when the new chart stops
+rendering it. Then sync the updated chart and resume automatic sync.
+
+After sync, check that the Data Index and Jobs Service deployments in the RHDH
+namespace are ready. With your deployment's MCP bearer token, open
+`/api/mcp-actions/v1` and call `tools/list`. Expect 19 unprefixed actions.
+Smoke-test the new backends with `list-workflows`, `list-metrics` and
+`get-kubernetes-clusters`.
+
 #### Dependencies
 
 In order to be able to set everything up you need to have installed:

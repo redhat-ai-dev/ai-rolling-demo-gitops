@@ -94,6 +94,10 @@ source "$SCRIPTS_DIR/setup-argocd.sh"
 source "$SCRIPTS_DIR/setup-namespaces.sh"
 source "$SCRIPTS_DIR/setup-sa-tokens.sh"
 source "$SCRIPTS_DIR/setup-secrets.sh"
+if ! bash "$SCRIPTS_DIR/setup-sonataflow-db-binding.sh" "$RHDH_NAMESPACE" "$ARGOCD_APP_NAME"; then
+  log "SonataFlow database binding setup failed. Exiting."
+  exit 1
+fi
 
 # finally apply ArgoCD applications to deploy the demo components
 if ! bash "$SCRIPTS_DIR/setup-pipelines.sh"; then

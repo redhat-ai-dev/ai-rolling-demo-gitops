@@ -66,4 +66,4 @@ Once we have sufficiently validated the changes to the `development` branch and 
 
 ### The RHDH Image Updater (`rhdh-image-updater.yaml`) Workflow
 
-Runs nightly (or manually via `workflow_dispatch`). Reads the current `MAJOR.MINOR-<N>` tag (e.g. `2.1-123`) from `charts/rhdh/values.yaml`, queries `quay.io/rhdh/rhdh-hub-rhel10` for the highest build number available under the same `MAJOR.MINOR-` prefix, and opens a PR against `development` if a newer tag is found. The version prefix (e.g. `2.1`) is never bumped automatically. Any previously open PR for an older tag is automatically closed and its branch deleted.
+Runs nightly (or manually via `workflow_dispatch`) for `main` and `development`. Each job reads its target branch's image settings from `charts/rhdh/values.yaml` and uses the current tag's prefix to look for a newer build in Quay (e.g. `2.1-123` tracks `2.1-*`). The version prefix (e.g. `2.1`) is never bumped automatically, so each branch can track a different RHDH version. If a newer build is found, it closes any open update PR for an older tag on that branch, deletes its branch, and opens a new PR against the same branch.

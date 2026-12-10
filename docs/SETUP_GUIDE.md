@@ -22,33 +22,34 @@ For `make install-kserve-catalog-bridge-rhoai-handled-separately`, RHOAI (includ
 
 #### Orchestrator prerequisites for the 2.1 MCP tools
 
-The OpenShift deployment exposes the Catalog, TechDocs, Scaffolder,
-Orchestrator, Scorecard, and Kubernetes MCP tools. Before the first Argo CD
-sync, install the cluster-wide [Orchestrator infrastructure chart (2.1.0)](https://redhat-developer.github.io/red-hat-developers-documentation-rhdh/release-2.1/configure_helm-chart-config-reference/)
-and verify that OpenShift Serverless and OpenShift Serverless Logic are ready.
-The rolling-demo chart creates the SonataFlow platform in the RHDH namespace.
-Fresh installs populate its service binding from the rolling-demo PostgreSQL
-secret.
+The rolling-demo Argo CD Application manages the SonataFlow platform and its
+namespace network policies. OpenShift Serverless and OpenShift Serverless Logic
+are cluster prerequisites. Check the [RHDH 2.1 compatibility guide](https://redhat-developer.github.io/red-hat-developers-documentation-rhdh/release-2.1/product_product/)
+before provisioning or upgrading those operators.
 
-For an existing Argo CD deployment, pause automatic sync while preparing the
-upgrade. Use the application's release name and namespace to refresh the binding
-from the existing database credential:
+The platform runs Data Index and Jobs Service against a dedicated `sonataflow`
+database on the rolling demo PostgreSQL server. Fresh installs create a
+`<release>-sonataflow-db` Secret with a dedicated login. For an existing
+deployment, run the same setup step before syncing:
 
 ```bash
-bash scripts/setup-sonataflow-db-binding.sh rolling-demo-ns rolling-demo
+bash scripts/setup-sonataflow-db-secret.sh rolling-demo-ns rolling-demo
 ```
 
-Pass the existing PostgreSQL secret name as the third argument if it differs
-from `<release>-postgresql`. If the old chart supplied
-`<release>-postgresql-svcbind-postgres`, remove the Argo CD tracking annotation and instance label from that Secret if present, while sync is paused. This hands ownership to
-the installer so Argo CD does not prune the binding when the new chart stops
-rendering it. Then sync the updated chart and resume automatic sync.
+The script reuses the Secret if it already exists. Keep the existing Secret and
+database together when adopting a live platform. The chart uses the same
+`sonataflow-platform` name, so review the Argo CD diff and confirm it adopts the
+existing platform in place.
 
-After sync, check that the Data Index and Jobs Service deployments in the RHDH
-namespace are ready. With your deployment's MCP bearer token, open
+Use a full sync for the first rollout. Argo CD applies PostgreSQL and the
+network policies, runs the database bootstrap job, then applies the platform
+and rolls out Backstage. The job checks ownership and authenticates with the
+dedicated login on repeat syncs. Secrets stay in the target namespace.
+
+After the sync, check that both SonataFlow deployments are ready and reachable
+from the Backstage pod. With your deployment's MCP bearer token, open
 `/api/mcp-actions/v1` and call `tools/list`. Expect 19 unprefixed actions.
-Smoke-test the new backends with `list-workflows`, `list-metrics` and
-`get-kubernetes-clusters`.
+Smoke-test `list-workflows`, `list-metrics` and `get-kubernetes-clusters`.
 
 #### Dependencies
 

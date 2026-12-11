@@ -11,7 +11,7 @@ helm template rolling-demo "$repo_root/charts/rhdh" \
   -f "$repo_root/ci/values-ci.yaml" > "$rendered"
 
 yq -o=json '.' "$rendered" | jq -s -e '
-  (all(.[]; .kind != "Route")) and
+  (all(.[]; .kind != "Route" and .kind != "SonataFlowPlatform")) and
   (all(.[]; .kind != "Deployment" or (.metadata.name | contains("okp") | not))) and
   ([.[] | select(.kind == "Deployment" and .metadata.name == "rolling-demo-backstage")]
    | length == 1 and
@@ -49,4 +49,4 @@ fi
 yq -e '.nodes[0].image == "kindest/node:v1.31.2@sha256:18fbefc20a7113353c7b75b5c869d7145a6abd6269154825872dc59c1329912e"' \
   "$repo_root/ci/kind-config.yaml" > /dev/null
 
-echo "RHDH CI values render for the 2.1 chart"
+echo "RHDH CI values render for the 2.2 chart"

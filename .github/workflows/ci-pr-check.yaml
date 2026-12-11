@@ -57,6 +57,9 @@ jobs:
           - name: Test RHDH CI values
             run: bash tests/helm/test-rhdh-ci-values.sh
 
+          - name: Test the SonataFlow platform and database bootstrap
+            run: bash tests/helm/test-sonataflow.sh
+
           - name: Test KServe connector has no legacy sidecars
             run: bash tests/helm/test-kserve-connector-no-sidecars.sh
 

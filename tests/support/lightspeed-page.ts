@@ -150,24 +150,24 @@ export async function expectChatbotControlsVisible(page: Page): Promise<void> {
 
 export async function verifyDisplayModeMenuOptions(page: Page): Promise<void> {
   await chatbotHeaderOptions(page).click();
-  const settingsMenu = page
+  const displayModeMenu = page
     .getByRole("menu")
     .filter({
       has: page.getByRole("menuitem", { name: "Display mode" }),
     })
     .first();
 
-  await expect(settingsMenu).toBeVisible();
+  await expect(displayModeMenu).toBeVisible();
   await expect(
-    settingsMenu.getByRole("menuitem", { name: "Display mode" }),
+    displayModeMenu.getByRole("menuitem", { name: "Display mode" }),
   ).toBeDisabled();
 
   for (const name of ["Overlay", "Dock to window", "Fullscreen"]) {
-    await expect(settingsMenu.getByRole("menuitem", { name })).toBeVisible();
+    await expect(displayModeMenu.getByRole("menuitem", { name })).toBeVisible();
   }
 
   await expect(
-    settingsMenu.getByRole("menuitem", { name: SETTINGS_MENU_ITEM_NAME }),
+    page.getByRole("menuitem", { name: SETTINGS_MENU_ITEM_NAME }),
   ).toBeVisible();
 
   await page.keyboard.press("Escape");

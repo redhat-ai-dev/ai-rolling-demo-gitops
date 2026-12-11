@@ -777,7 +777,7 @@ redhat-developer-hub:
       # Skills Plugins
       - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/red-hat-developer-hub-backstage-plugin-catalog-backend-module-skills-catalog-provider:bs_1.57.1__1.2.1
         disabled: false
-      - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/red-hat-developer-hub-backstage-plugin-skill-image-connector-backend:bs_1.54.9__0.10.0
+      - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/red-hat-developer-hub-backstage-plugin-skill-image-connector-backend:bs_1.57.1__0.10.1
         disabled: false
       - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/red-hat-developer-hub-backstage-plugin-npx-skill-connector-backend:bs_1.54.9__0.5.0
         disabled: false

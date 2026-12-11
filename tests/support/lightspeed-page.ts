@@ -5,6 +5,8 @@ export type DisplayMode = "Overlay" | "Dock to window" | "Fullscreen";
 /** Default chat model for e2e tests (CI uses OpenAI gpt-5.4-mini). */
 export const DEFAULT_CHAT_MODEL = "gpt-5.4-mini";
 
+const SETTINGS_MENU_ITEM_NAME = /^Settings(?: New)?$/;
+
 export function chatModelSelector(page: Page) {
   return page.getByRole("button", { name: "Chatbot selector" });
 }
@@ -50,6 +52,37 @@ function chatbotHeaderOptions(page: Page) {
   return page
     .locator(".pf-chatbot__header")
     .getByRole("button", { name: "Options" });
+}
+
+export async function openSettingsPanel(page: Page): Promise<void> {
+  await chatbotHeaderOptions(page).click();
+  await page.getByRole("menuitem", { name: SETTINGS_MENU_ITEM_NAME }).click();
+}
+
+export async function closeSettingsPanel(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Close MCP settings" }).click();
+}
+
+export async function setChatbotPreference(
+  page: Page,
+  name: "Pinned chats" | "Saved prompts" | "Screen context",
+  enabled: boolean,
+): Promise<void> {
+  await openSettingsPanel(page);
+  const preferenceSwitch = page.getByRole("switch", { name, exact: true });
+
+  if ((await preferenceSwitch.isChecked()) !== enabled) {
+    // PatternFly overlays the switch input; click the control inside its label.
+    await page
+      .locator("label")
+      .filter({ has: preferenceSwitch })
+      .locator("span")
+      .first()
+      .click();
+  }
+
+  await expect(preferenceSwitch).toBeChecked({ checked: enabled });
+  await closeSettingsPanel(page);
 }
 
 export async function selectDisplayMode(
@@ -117,29 +150,25 @@ export async function expectChatbotControlsVisible(page: Page): Promise<void> {
 
 export async function verifyDisplayModeMenuOptions(page: Page): Promise<void> {
   await chatbotHeaderOptions(page).click();
-  const settingsMenu = page
+  const displayModeMenu = page
     .getByRole("menu")
     .filter({
       has: page.getByRole("menuitem", { name: "Display mode" }),
     })
     .first();
 
-  await expect(settingsMenu).toBeVisible();
+  await expect(displayModeMenu).toBeVisible();
   await expect(
-    settingsMenu.getByRole("menuitem", { name: "Display mode" }),
+    displayModeMenu.getByRole("menuitem", { name: "Display mode" }),
   ).toBeDisabled();
 
   for (const name of ["Overlay", "Dock to window", "Fullscreen"]) {
-    await expect(settingsMenu.getByRole("menuitem", { name })).toBeVisible();
+    await expect(displayModeMenu.getByRole("menuitem", { name })).toBeVisible();
   }
 
-  for (const name of [
-    "Disable pinned chats Pinned chats are currently enabled",
-    "Disable saved prompts Saved prompts are currently enabled",
-    "MCP and Prompt Settings",
-  ]) {
-    await expect(page.getByRole("menuitem", { name })).toBeVisible();
-  }
+  await expect(
+    page.getByRole("menuitem", { name: SETTINGS_MENU_ITEM_NAME }),
+  ).toBeVisible();
 
   await page.keyboard.press("Escape");
 }
@@ -160,8 +189,7 @@ export async function expectChatHistoryDrawer(page: Page): Promise<void> {
     name: /Saved prompts/,
   });
   if (!(await savedPromptsHeading.isVisible())) {
-    await chatbotHeaderOptions(page).click();
-    await page.getByRole("menuitem", { name: "Enable saved prompts" }).click();
+    await setChatbotPreference(page, "Saved prompts", true);
   }
 
   await expect(savedPromptsHeading).toBeVisible();

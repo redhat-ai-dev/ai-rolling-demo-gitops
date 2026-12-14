@@ -1,6 +1,8 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import {
+  closeSettingsPanel,
   openChatbot,
+  openSettingsPanel,
   selectDisplayMode,
   type DisplayMode,
 } from "./lightspeed-page";
@@ -12,11 +14,6 @@ function getMcpSettingsTable(page: Page): Locator {
   return page
     .locator("table[aria-label*='MCP'], table[aria-label*='mcp']")
     .first();
-}
-
-async function openMcpSettings(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Options" }).click();
-  await page.getByRole("menuitem", { name: "MCP and Prompt Settings" }).click();
 }
 
 async function closeMcpSettingsIfOpen(page: Page): Promise<void> {
@@ -55,7 +52,8 @@ export async function openMcpSettingsInMode(
   await closeMcpSettingsIfOpen(page);
   await ensureChatbotIsOpen(page);
   await selectDisplayMode(page, mode);
-  await openMcpSettings(page);
+  await openSettingsPanel(page);
+  await page.getByRole("button", { name: "MCP servers", exact: true }).click();
 
   const table = getMcpSettingsTable(page);
   await expect(table).toBeVisible();
@@ -68,11 +66,7 @@ export async function openMcpSettingsInMode(
 }
 
 export async function closeMcpSettings(page: Page): Promise<void> {
-  const closeMcpSettingsButton = page.getByRole("button", {
-    name: /close mcp settings/i,
-  });
-  await expect(closeMcpSettingsButton).toBeVisible();
-  await closeMcpSettingsButton.click();
+  await closeSettingsPanel(page);
 }
 
 export async function getMcpServerRow(

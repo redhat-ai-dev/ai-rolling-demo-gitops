@@ -2,24 +2,20 @@ import { expect, test } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
 import { hidePostLoginBannerIfVisible } from "../support/auth";
 import { createAuthenticatedSession } from "../support/browser-context";
-import { openChatbotSettings } from "../support/chat-management";
 import {
   expectRhdhContentVisible,
   openChatbot,
   selectDisplayMode,
+  setChatbotPreference,
   type DisplayMode,
 } from "../support/lightspeed-page";
 import {
-  disableScreenContextViaKebab,
-  enableScreenContextViaKebab,
   expectScreenContextChipHidden,
   expectScreenContextPausedVisible,
   expectScreenContextRecordingVisible,
   pauseScreenContextChip,
   resumeScreenContextChip,
-  selectEnableScreenContext,
   screenContextChip,
-  verifyEnableScreenContextOption,
 } from "../support/screen-context";
 
 /**
@@ -57,34 +53,36 @@ test.describe("Intelligent assistant screen context", () => {
         await expect(page.getByLabel("Chatbot", { exact: true })).toBeVisible({
           timeout: 30_000,
         });
-        // Preference sticks across serial modes; reset so kebab Enable is available.
+        // The preference can persist across display modes.
         if ((await screenContextChip(page).count()) > 0) {
-          await disableScreenContextViaKebab(page);
+          await setChatbotPreference(page, "Screen context", false);
+          await expectScreenContextChipHidden(page);
         }
       });
 
       // Assertions live in screen-context helpers.
       /* eslint-disable playwright/expect-expect */
-      test("kebab Enable shows recording chip; Disable hides it", async () => {
+      test("enabling screen context in Settings shows the recording chip", async () => {
         await expectScreenContextChipHidden(page);
 
-        await openChatbotSettings(page);
-        await verifyEnableScreenContextOption(page);
-        await selectEnableScreenContext(page);
+        await setChatbotPreference(page, "Screen context", true);
         await expectScreenContextRecordingVisible(page);
 
-        await disableScreenContextViaKebab(page);
+        await setChatbotPreference(page, "Screen context", false);
+        await expectScreenContextChipHidden(page);
       });
 
       test("chip pause/resume toggles Context: paused label", async () => {
-        await enableScreenContextViaKebab(page);
+        await setChatbotPreference(page, "Screen context", true);
+        await expectScreenContextRecordingVisible(page);
         await pauseScreenContextChip(page);
         await expectScreenContextPausedVisible(page);
 
         await resumeScreenContextChip(page);
         await expectScreenContextRecordingVisible(page);
 
-        await disableScreenContextViaKebab(page);
+        await setChatbotPreference(page, "Screen context", false);
+        await expectScreenContextChipHidden(page);
       });
       /* eslint-enable playwright/expect-expect */
     });

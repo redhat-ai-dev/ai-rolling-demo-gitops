@@ -1,5 +1,4 @@
 import { expect, type Page } from "@playwright/test";
-import { openChatbotSettings } from "./chat-management";
 
 /** Either recording or paused chip (`aria-label` starts with Pause/Resume). */
 export const screenContextChip = (page: Page) =>
@@ -25,48 +24,6 @@ export async function expectScreenContextPausedVisible(
   page: Page,
 ): Promise<void> {
   await expect(screenContextPausedChip(page)).toBeVisible();
-}
-
-export async function verifyEnableScreenContextOption(
-  page: Page,
-): Promise<void> {
-  await expect(
-    page.getByRole("menuitem", {
-      name: "Enable screen context Screen context sharing is currently disabled",
-    }),
-  ).toBeVisible();
-}
-
-export async function verifyDisableScreenContextOption(
-  page: Page,
-): Promise<void> {
-  await expect(
-    page.getByRole("menuitem", {
-      name: "Disable screen context Screen context sharing is currently enabled",
-    }),
-  ).toBeVisible();
-}
-
-export async function selectEnableScreenContext(page: Page): Promise<void> {
-  await page.getByRole("menuitem", { name: "Enable screen context" }).click();
-}
-
-export async function selectDisableScreenContext(page: Page): Promise<void> {
-  await page.getByRole("menuitem", { name: "Disable screen context" }).click();
-}
-
-export async function enableScreenContextViaKebab(page: Page): Promise<void> {
-  await openChatbotSettings(page);
-  await verifyEnableScreenContextOption(page);
-  await selectEnableScreenContext(page);
-  await expectScreenContextRecordingVisible(page);
-}
-
-export async function disableScreenContextViaKebab(page: Page): Promise<void> {
-  await openChatbotSettings(page);
-  await verifyDisableScreenContextOption(page);
-  await selectDisableScreenContext(page);
-  await expectScreenContextChipHidden(page);
 }
 
 export async function pauseScreenContextChip(page: Page): Promise<void> {

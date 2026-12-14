@@ -5,7 +5,6 @@ import {
   cancelChatDeletion,
   closeSortDropdown,
   confirmChatDeletion,
-  openChatbotSettings,
   openActiveChatContextMenu,
   openChatContextMenuByName,
   openPinnedChatContextMenuByName,
@@ -13,8 +12,6 @@ import {
   recentChatItems,
   searchChats,
   selectDeleteAction,
-  selectDisablePinnedChats,
-  selectEnablePinnedChats,
   selectPinAction,
   selectRenameAction,
   selectSortOption,
@@ -24,13 +21,10 @@ import {
   verifyChatDeleted,
   verifyChatPinned,
   verifyChatExists,
-  verifyChatbotSettingsVisible,
   verifyConversationsSortedAlphabetically,
   verifyDeleteConfirmation,
-  verifyDisablePinnedChatsOption,
   verifyEmptyPinnedChatsMessage,
   verifyEmptySearchResults,
-  verifyEnablePinnedChatsOption,
   verifyPinActionAvailable,
   verifyPinnedChatsNotEmpty,
   verifyPinnedSectionHidden,
@@ -68,6 +62,7 @@ import {
   openChatHistoryDrawer,
   selectChatModel,
   selectDisplayMode,
+  setChatbotPreference,
   verifyDisplayModeMenuOptions,
 } from "../support/lightspeed-page";
 import {
@@ -428,10 +423,7 @@ test.describe("Lightspeed UI", () => {
       test("disable pinned chats section via settings", async () => {
         await verifyPinnedSectionVisible(page);
         await verifyEmptyPinnedChatsMessage(page);
-        await verifyChatbotSettingsVisible(page);
-        await openChatbotSettings(page);
-        await verifyDisablePinnedChatsOption(page);
-        await selectDisablePinnedChats(page);
+        await setChatbotPreference(page, "Pinned chats", false);
         await verifyPinnedSectionHidden(page);
         await verifyPinnedChatsNotEmpty(page);
       });
@@ -439,9 +431,7 @@ test.describe("Lightspeed UI", () => {
       test("enable pinned chats section via settings", async () => {
         await verifyPinnedSectionHidden(page);
         await verifyPinnedChatsNotEmpty(page);
-        await openChatbotSettings(page);
-        await verifyEnablePinnedChatsOption(page);
-        await selectEnablePinnedChats(page);
+        await setChatbotPreference(page, "Pinned chats", true);
         await verifyPinnedSectionVisible(page);
         await verifyEmptyPinnedChatsMessage(page);
       });

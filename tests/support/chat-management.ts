@@ -187,22 +187,6 @@ export async function verifyChatDeleted(page: Page, chatName: string) {
   ).toBeHidden();
 }
 
-export async function openChatbotSettings(page: Page) {
-  const options = page
-    .locator(".pf-chatbot__header")
-    .getByRole("button", { name: "Options" });
-  await expect(options).toBeVisible({ timeout: 15_000 });
-  await options.click();
-}
-
-export async function verifyChatbotSettingsVisible(page: Page) {
-  await expect(
-    page
-      .locator(".pf-chatbot__header")
-      .getByRole("button", { name: "Options" }),
-  ).toBeVisible();
-}
-
 export async function verifyPinnedSectionVisible(page: Page) {
   await expect(
     page.getByRole("heading", { name: "Pinned chats" }),
@@ -213,30 +197,6 @@ export async function verifyPinnedSectionHidden(page: Page) {
   await expect(
     page.getByRole("heading", { name: "Pinned chats" }),
   ).toBeHidden();
-}
-
-export async function verifyDisablePinnedChatsOption(page: Page) {
-  await expect(
-    page.getByRole("menuitem", {
-      name: "Disable pinned chats Pinned chats are currently enabled",
-    }),
-  ).toBeVisible();
-}
-
-export async function verifyEnablePinnedChatsOption(page: Page) {
-  await expect(
-    page.getByRole("menuitem", {
-      name: "Enable pinned chats Pinned chats are currently disabled",
-    }),
-  ).toBeVisible();
-}
-
-export async function selectDisablePinnedChats(page: Page) {
-  await page.getByRole("menuitem", { name: "Disable pinned chats" }).click();
-}
-
-export async function selectEnablePinnedChats(page: Page) {
-  await page.getByRole("menuitem", { name: "Enable pinned chats" }).click();
 }
 
 export async function searchChats(page: Page, searchQuery: string) {

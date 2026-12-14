@@ -826,6 +826,14 @@ redhat-developer-hub:
       secretKeys:
         adminPasswordKey: postgres-password
     primary:
+      extraEnvVars:
+        - name: "POSTGRESQL_ADMIN_PASSWORD"
+          valueFrom:
+            secretKeyRef:
+              key: '{{- include "rhdh.postgresql.adminPasswordKey" . }}'
+              name: '{{- include "rhdh.postgresql.secretName" . }}'
+        - name: "POSTGRESQL_MAX_CONNECTIONS"
+          value: "150"
       podSecurityContext:
         enabled: false
       containerSecurityContext:

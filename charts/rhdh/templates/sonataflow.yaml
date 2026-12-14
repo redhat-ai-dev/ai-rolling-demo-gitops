@@ -1,0 +1,195 @@
+{{- $rhdh := index .Values "redhat-developer-hub" }}
+{{- if $rhdh.orchestrator.enabled }}
+{{- $release := .Release.Name }}
+{{- $postgres := printf "%s-postgresql" $release }}
+{{- $credentials := printf "%s-sonataflow-db" $release }}
+{{- $bootstrap := printf "%s-sonataflow-create-db" $release }}
+{{- $platformSelector := dict "app.kubernetes.io/part-of" "sonataflow-platform" "app.kubernetes.io/managed-by" "sonataflow-operator" }}
+{{- $bootstrapSelector := dict "app.kubernetes.io/name" $bootstrap "app.kubernetes.io/managed-by" "rolling-demo-sonataflow-bootstrap" }}
+{{- $postgresSelector := dict "app.kubernetes.io/name" "postgresql" "app.kubernetes.io/instance" $release "app.kubernetes.io/component" "primary" }}
+{{- $backstageSelector := dict "app.kubernetes.io/name" ($rhdh.nameOverride | default "redhat-developer-hub" | trunc 63 | trimSuffix "-") "app.kubernetes.io/instance" $release "app.kubernetes.io/component" "backstage" }}
+{{- $dnsPorts := list (dict "port" 53 "protocol" "UDP") (dict "port" 53 "protocol" "TCP") (dict "port" 5353 "protocol" "UDP") (dict "port" 5353 "protocol" "TCP") }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $release }}-sonataflow-database-ingress
+spec:
+  podSelector:
+    matchLabels:
+      {{- toYaml $postgresSelector | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- toYaml $platformSelector | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              {{- toYaml $bootstrapSelector | nindent 14 }}
+      ports:
+        - port: 5432
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $release }}-sonataflow-backstage-egress
+spec:
+  podSelector:
+    matchLabels:
+      {{- toYaml $backstageSelector | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- toYaml $platformSelector | nindent 14 }}
+      ports:
+        - port: 8080
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $release }}-sonataflow-services
+spec:
+  podSelector:
+    matchLabels:
+      {{- toYaml $platformSelector | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- toYaml $backstageSelector | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              {{- toYaml $platformSelector | nindent 14 }}
+      ports:
+        - port: 8080
+          protocol: TCP
+  egress:
+    - ports:
+        {{- toYaml $dnsPorts | nindent 8 }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- toYaml $postgresSelector | nindent 14 }}
+      ports:
+        - port: 5432
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- toYaml $platformSelector | nindent 14 }}
+      ports:
+        - port: 8080
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $release }}-sonataflow-bootstrap-egress
+spec:
+  podSelector:
+    matchLabels:
+      {{- toYaml $bootstrapSelector | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        {{- toYaml $dnsPorts | nindent 8 }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- toYaml $postgresSelector | nindent 14 }}
+      ports:
+        - port: 5432
+          protocol: TCP
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $bootstrap }}
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  activeDeadlineSeconds: 160
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        {{- toYaml $bootstrapSelector | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: postgres-client
+          image: {{ printf "%s/%s:%s" $rhdh.postgresql.image.registry $rhdh.postgresql.image.repository $rhdh.postgresql.image.tag | quote }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/bash
+            - -c
+            - |
+              {{- .Files.Get "files/bootstrap-sonataflow-db.sh" | nindent 14 }}
+          env:
+            - name: PGHOST
+              value: {{ $postgres }}
+            - name: PGCONNECT_TIMEOUT
+              value: "10"
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $rhdh.postgresql.auth.existingSecret | default $postgres }}
+                  key: {{ $rhdh.postgresql.auth.secretKeys.adminPasswordKey }}
+            - name: SONATAFLOW_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $credentials }}
+                  key: username
+            - name: SONATAFLOW_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $credentials }}
+                  key: password
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+---
+apiVersion: sonataflow.org/v1alpha08
+kind: SonataFlowPlatform
+metadata:
+  name: sonataflow-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  monitoring:
+    enabled: false
+  services:
+    {{- range $service := list "dataIndex" "jobService" }}
+    {{ $service }}:
+      enabled: true
+      persistence:
+        postgresql:
+          secretRef:
+            name: {{ $credentials }}
+            userKey: username
+            passwordKey: password
+          serviceRef:
+            name: {{ $postgres }}
+            namespace: {{ $.Release.Namespace }}
+            databaseName: sonataflow
+    {{- end }}
+{{- end }}

@@ -3,6 +3,9 @@ global:
   ci: true
 
 redhat-developer-hub:
+  # Kind does not install the OpenShift Serverless Logic operator or CRDs.
+  orchestrator:
+    enabled: false
   openshift:
     # OpenShift Routes are unavailable on Kind; CI uses nginx Ingress.
     route:

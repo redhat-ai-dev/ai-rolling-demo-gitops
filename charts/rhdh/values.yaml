@@ -147,6 +147,12 @@ redhat-developer-hub:
         connection:
           password: ${POSTGRES_PASSWORD}
           user: ${POSTGRES_USER}
+        # RHDH 2.1 (Backstage 1.54) keeps 2 idle connections per plugin
+        # database by default, which exhausts PostgreSQL during rollouts.
+        # Backstage 1.57 (RHDH 2.2) defaults the pool minimum to 0.
+        knexConfig:
+          pool:
+            min: 0
       cors:
         origin: "${RHDH_BASE_URL}"
       csp:
@@ -826,6 +832,16 @@ redhat-developer-hub:
       secretKeys:
         adminPasswordKey: postgres-password
     primary:
+      # Overriding extraEnvVars replaces the chart default, so the admin
+      # password entry must be kept.
+      extraEnvVars:
+        - name: "POSTGRESQL_ADMIN_PASSWORD"
+          valueFrom:
+            secretKeyRef:
+              key: '{{- include "rhdh.postgresql.adminPasswordKey" . }}'
+              name: '{{- include "rhdh.postgresql.secretName" . }}'
+        - name: "POSTGRESQL_MAX_CONNECTIONS"
+          value: "150"
       podSecurityContext:
         enabled: false
       containerSecurityContext:

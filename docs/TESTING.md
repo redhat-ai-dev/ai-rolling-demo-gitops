@@ -246,6 +246,27 @@ export BOOST_OGX_URL="<ogx-url>"
 OGX_E2E=true npx playwright test specs/ogx-entity-provider.spec.ts
 ```
 
+## AI Catalog QE
+
+Playwright coverage for the AI Catalog page lives in `tests/specs/ai-catalog.spec.ts` ([RHIDP-19700](https://redhat.atlassian.net/browse/RHIDP-19700)). The plugin and sidebar item are already installed by `charts/rhdh/values.yaml`.
+
+Config agents come from `ai-catalog.entityProviders.ogx`, so the happy path runs on Kind CI and on the rolling demo without a live OGX. Deny versus allow visibility is not asserted here: the chart ships with `permission.enabled: false`, and those decisions are covered by plugin-source tests.
+
+Nightly (`.github/workflows/nightly.yml`) and the PR check (`.github/workflows/ci-pr-check.yaml`) both run `npx playwright test`, which includes this spec.
+
+| Check | How |
+| --- | --- |
+| AI Catalog page installed | Playwright — sidebar link, heading, search, result count |
+| Config agent listed and opened | Playwright — same list-or-open path as the OGX catalog UI check |
+| Type filter | Playwright — Agents keeps FantaCo Router, sets `type=agent`, then All clears it |
+| Card and table view | Playwright — table shows the Name column; card view restores the asset cards |
+
+```bash
+# Kind / rolling-demo (agents from app-config)
+cd tests
+npx playwright test specs/ai-catalog.spec.ts
+```
+
 ## Troubleshooting
 
 - **Test suite fails on first authenticated Lightspeed spec**: If Kind cluster is created successfully but tests fail before the first `/lightspeed` assertions, the likely issue is missing or wrong auth variables used by the Keycloak impersonation flow (`RHDH_ENVIRONMENT`, `ROLLING_DEMO_TEST_USERNAME`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET`).

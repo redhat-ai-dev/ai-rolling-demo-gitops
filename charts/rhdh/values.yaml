@@ -7,7 +7,7 @@ redhat-developer-hub:
   image:
     registry: quay.io
     repository: rhdh/rhdh-hub-rhel10
-    tag: 2.2-96
+    tag: 2.2-99
   imagePullSecrets:
     - name: quay-pull-secret
   catalogIndex:
